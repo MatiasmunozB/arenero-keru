@@ -234,9 +234,9 @@ async function ordenar(accion, valor, ok) {
   avisar("Enviando al arenero…", 60000);
   try {
     const id = await pedir("orden", { accion, valor });
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 15; i++) {
       await new Promise(r => setTimeout(r, 2000));
-      const o = await pedir("orden_estado", { id });
+      const o = await pedir("orden_estado", { id }).catch(() => ({}));   // una consulta fallida no significa que la orden fallara
       if (o.estado === "lista") { avisar(ok); return cargar(); }
       if (o.estado === "error" || o.estado === "vencida") throw Object.assign(new Error(), { texto: o.detalle });
     }
