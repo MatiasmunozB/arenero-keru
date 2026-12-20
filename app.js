@@ -100,9 +100,9 @@ function porDias(vs, conGata) {
 /* ---------- Gráficos ---------- */
 function tramos(vs) {
   const hoy = inicioDia(Date.now()), r = [];
-  if (periodo === "ano") {
+  if (periodo === "seis" || periodo === "ano") {
     const b = new Date(hoy); b.setDate(1);
-    for (let i = 11; i >= 0; i--) {
+    for (let i = periodo === "ano" ? 11 : 5; i >= 0; i--) {
       const a = new Date(b.getFullYear(), b.getMonth() - i, 1), z = new Date(b.getFullYear(), b.getMonth() - i + 1, 1);
       const x = entre(vs, +a, +z), dias = new Set(x.map(v => inicioDia(v.inicio))).size;
       r.push({ eje: a.toLocaleDateString("es-CL", { month: "narrow" }).toUpperCase(), cuando: may(a.toLocaleDateString("es-CL", { month: "long", year: "numeric" })), x, n: dias ? x.length / dias : 0 });
@@ -124,7 +124,7 @@ const GRAFICOS = [
 function dibujar(caja, G, ts, g) {
   const W = caja.clientWidth - 32, H = 150, izq = 34, abajo = 22, arriba = 8, alto = H - abajo - arriba;
   const vals = ts.map(t => t[G.id]), buenos = vals.filter(v => v != null);
-  const fijo = G.id === "peso" ? null : media(G.id === "n" ? ts.slice(0, periodo === "ano" ? undefined : -1).filter(t => t.x.length).map(t => t.n) : buenos);
+  const fijo = G.id === "peso" ? null : media(G.id === "n" ? ts.slice(0, MESES[periodo] ? undefined : -1).filter(t => t.x.length).map(t => t.n) : buenos);
   const reposo = G.id === "peso" ? [G.fmt(buenos.at(-1)), "Más reciente"] : [G.fmt(fijo), "Promedio del período"];
   caja.innerHTML = `<header><div><h3>${G.tit}</h3><div class="valor num">${reposo[0]}</div></div><div class="cuando">${reposo[1]}</div></header><svg height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${G.tit} de ${GATAS[g].nombre}: ${reposo[0]}, ${reposo[1].toLowerCase()}"></svg>`;
   if (!buenos.length) return;
@@ -157,7 +157,67 @@ function dibujar(caja, G, ts, g) {
 }
 function graficos(g) {
   const ts = tramos(de(g));
-  document.querySelectorAll(".graf").forEach((c, i) => dibujar(c, GRAFICOS[i], ts, g));
+  horario($(".horario"), g);
+  document.querySelectorAll(".graf:not(.horario)").forEach((c, i) => dibujar(c, GRAFICOS[i], ts, g));
+}
+
+/* ---------- Horario: cada visita como una marca en su hora, un renglón por día ---------- */
+const PERIODOS = [["semana", "Semana"], ["mes", "Mes"], ["seis", "6 meses"], ["ano", "Año"]];
+const DIAS = { semana: 7, mes: 30, seis: 182, ano: 365 }, MESES = { seis: 1, ano: 1 };
+function cadaCuanto(ms) {
+  if (ms == null) return "–";
+  const m = Math.round(ms / 6e4 / (ms < 36e5 ? 1 : 10)) * (ms < 36e5 ? 1 : 10), h = Math.floor(m / 60);
+  return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`;
+}
+function horario(caja, g) {
+  const n = DIAS[periodo], hoy = inicioDia(Date.now()), desde = masDias(hoy, 1 - n);
+  const vs = entre(de(g), desde, Infinity).sort((a, b) => a.inicio - b.inicio);
+  const saltos = vs.slice(1).map((v, i) => v.inicio - vs[i].inicio).sort((a, b) => a - b);
+  const tipico = saltos.length ? saltos[Math.floor(saltos.length / 2)] : null;
+  const reposo = [cadaCuanto(tipico), "Entre una visita y otra"];
+  caja.innerHTML = `<header><div><h3>Va cada</h3><div class="valor num">${reposo[0]}</div></div><div class="cuando">${reposo[1]}</div></header><svg></svg><p class="nota-graf">Cada marca es una visita. Toca un día o una hora para ver el detalle.</p>`;
+  const W = caja.clientWidth - 32, izq = 34, fila = { semana: 20, mes: 6, seis: 1.2, ano: .6 }[periodo], alto = n * fila, sep = 14, barras = 44, H = alto + sep + barras + 20;
+  const x = h => izq + (W - izq) * h / 24, y = i => i * fila;   // fila 0 = hoy, arriba
+  const horaDe = t => { const d = new Date(t); return d.getHours() + d.getMinutes() / 60; };
+  const filaDe = t => Math.round((hoy - inicioDia(t)) / DIA);
+  let s = "";
+  for (const h of [0, 6, 12, 18, 24]) s += `<line class="rej" x1="${x(h)}" x2="${x(h)}" y1="0" y2="${alto}"/><text x="${x(h)}" y="${H - 3}" text-anchor="middle">${h}</text>`;
+  for (let i = 0; i < n; i++) {
+    const d = new Date(masDias(hoy, -i)); let t = "";
+    if (periodo === "semana") t = i === 0 ? "Hoy" : may(d.toLocaleDateString("es-CL", { weekday: "short" }).slice(0, 2));
+    else if (periodo === "mes" && i % 7 === 0) t = i === 0 ? "Hoy" : String(d.getDate());
+    else if (MESES[periodo] && d.getDate() === 1) t = d.toLocaleDateString("es-CL", { month: "narrow" }).toUpperCase();
+    if (t) s += `<text x="0" y="${y(i) + Math.max(fila, 1) / 2 + 4}">${t}</text>`;
+    if (periodo === "semana") s += `<line class="rej" x1="${izq}" x2="${W}" y1="${y(i) + fila / 2}" y2="${y(i) + fila / 2}"/>`;
+  }
+  const alta = periodo === "semana" ? 12 : Math.max(1, fila), ancho = periodo === "semana" ? 4 : 3;
+  for (const v of vs) s += `<rect class="vis" fill="var(--${g})" x="${(x(horaDe(v.inicio)) - ancho / 2).toFixed(1)}" y="${(y(filaDe(v.inicio)) + (Math.max(fila, 1) - alta) / 2).toFixed(1)}" width="${ancho}" height="${alta}" rx="${Math.min(2, alta / 2)}"/>`;
+  // Debajo: cuántas visitas caen en cada hora del día durante el período
+  const porHora = Array(24).fill(0); vs.forEach(v => porHora[Math.floor(horaDe(v.inicio))]++);
+  const tope = Math.max(1, ...porHora), base = alto + sep + barras, col = (W - izq) / 24;
+  porHora.forEach((c, h) => { if (!c) return; const a = Math.max(2, barras * c / tope), r = Math.min(3, a / 2);
+    s += `<path class="col" data-i="${h}" fill="var(--${g})" d="M${x(h) + 1} ${base}V${base - a + r}q0 ${-r} ${r} ${-r}h${col - 2 - 2 * r}q${r} 0 ${r} ${r}V${base}Z"/>`; });
+  s += `<line class="rej" x1="${izq}" x2="${W}" y1="${base}" y2="${base}"/><rect class="marco" hidden/>`;
+  const svg = $("svg", caja); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
+  svg.setAttribute("role", "img"); svg.setAttribute("aria-label", `Horario de ${GATAS[g].nombre}: va cada ${reposo[0]}`);
+  svg.innerHTML = s;
+  const val = $(".valor", caja), cua = $(".cuando", caja), marco = $(".marco", svg);
+  const soltar = () => { caja.classList.remove("toca"); marco.style.display = "none"; [val.textContent, cua.textContent] = reposo; };
+  svg.onpointerdown = svg.onpointermove = e => {
+    const q = svg.getBoundingClientRect(), px = (e.clientX - q.left) * W / q.width, py = (e.clientY - q.top) * H / q.height;
+    if (py <= alto + sep / 2) {   // un día: sus visitas y a qué hora
+      const i = Math.max(0, Math.min(n - 1, Math.floor(py / fila))), a = masDias(hoy, -i), x2 = entre(vs, a, masDias(a, 1));
+      val.textContent = x2.length ? x2.map(v => hora(v.inicio)).join(" · ") : "Sin visitas"; cua.textContent = nombreDia(a);
+      caja.classList.remove("toca"); marco.style.display = "";
+      const m = periodo === "semana" ? fila : Math.max(fila, 3);
+      for (const [k, v] of [["x", izq], ["y", y(i) + fila / 2 - m / 2], ["width", W - izq], ["height", m]]) marco.setAttribute(k, v);
+    } else {                      // una hora: cuántas veces fue a esa hora
+      const h = Math.max(0, Math.min(23, Math.floor((px - izq) / col)));
+      val.textContent = plural(porHora[h], "visita"); cua.textContent = `Entre las ${h} y las ${h + 1} h`;
+      marco.style.display = "none"; caja.classList.add("toca"); svg.querySelectorAll(".col").forEach(c => c.classList.toggle("act", +c.dataset.i === h));
+    }
+  };
+  svg.onpointerleave = svg.onpointercancel = soltar; soltar();
 }
 
 /* ---------- Pantallas ---------- */
@@ -179,8 +239,8 @@ const PANTALLAS = {
     const vs = de(g), ult = vs.find(entera);
     vista.innerHTML = `<a class="volver" href="#inicio">${I.atras}Hoy</a>
       <header class="perfil"><img src="${GATAS[g].foto}" alt=""><div><h1>${GATAS[g].nombre}</h1><p>${kilos(ult?.peso)}${vs[0] ? `, última visita ${hace(vs[0].inicio)}` : ""}</p></div></header>
-      <div class="segmento">${[["semana", "Semana"], ["mes", "Mes"], ["ano", "Año"]].map(([k, t]) => `<button data-periodo="${k}" aria-pressed="${periodo === k}">${t}</button>`).join("")}</div>
-      ${'<section class="carta graf"></section>'.repeat(3)}
+      <div class="segmento">${PERIODOS.map(([k, t]) => `<button data-periodo="${k}" aria-pressed="${periodo === k}">${t}</button>`).join("")}</div>
+      <section class="carta graf horario"></section>${'<section class="carta graf"></section>'.repeat(3)}
       <div class="titulo"><h2>Todas sus visitas</h2><span>${vs.length.toLocaleString("es-CL")}</span></div>${porDias(vs, false)}`;
     graficos(g);
   },

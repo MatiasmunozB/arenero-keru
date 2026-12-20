@@ -135,3 +135,7 @@ dialog>p{color:var(--tinta2);margin:6px 0 18px}
 #aviso.ver{opacity:1;transform:translate(-50%,0)}
 @media (max-width:350px){.gata dl{margin-inline:0}.gata dl div{font-size:13px}}
 @media (prefers-reduced-motion:reduce){*,*::after,::backdrop{animation:none!important;transition:none!important}}
+.horario .valor{font-size:22px}
+.vis{opacity:.9}
+.marco{fill:var(--tinta);opacity:.08}
+.nota-graf{font-size:13px;color:var(--tinta2);margin-top:8px}
