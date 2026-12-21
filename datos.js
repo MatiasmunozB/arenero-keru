@@ -22,6 +22,6 @@ window.DATOS = (() => {
   return {
     ejemplo: true, visitas,
     equipo: { estado: "espera", limpieza: ahora - 42 * 6e4, auto: true, retraso: 210, luz: false, bloqueo: false, noMolestar: false, limpiezaProg: false, esterilProg: false, desodorante: 13 },
-    avisos: { ausencia: true, frecuencia: true, peso: true, falla: true, lleno: true, conexion: true, resumen: false, visita: false, duda: false, limpieza: false, desodorante: true, horas: 24, vaciar: true, diasVaciar: 4, rellenar: true, diasArena: 7, mantencion: { vaciado: ahora - 4.2 * 864e5, arena: ahora - 2 * 864e5 } },
+    avisos: { ausencia: true, frecuencia: true, peso: true, falla: true, lleno: true, conexion: true, resumen: false, visita: false, duda: false, limpieza: false, desodorante: true, horas: 24, vaciar: true, diasVaciar: 4, horasVaciar: 0, rellenar: true, diasArena: 7, horasArena: 0, mantencion: { vaciado: ahora - 1.2 * 864e5, arena: ahora - 2 * 864e5 } },
   };
 })();
