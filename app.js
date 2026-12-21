@@ -220,6 +220,26 @@ function horario(caja, g) {
   svg.onpointerleave = svg.onpointercancel = soltar; soltar();
 }
 
+/* ---------- Mantención: vaciar el depósito y agregar arena ---------- */
+const AVISOS_BASE = { vaciar: true, diasVaciar: 4, rellenar: true, diasArena: 7 };
+function tarea(k, titulo, dias, aviso) {
+  const a = { ...AVISOS_BASE, ...D.avisos }, t = (a.mantencion || {})[k];
+  let s = "Aún no anotado";
+  if (t) {
+    const vence = t + a[dias] * DIA, falta = Math.ceil((inicioDia(vence) - inicioDia(Date.now())) / DIA);
+    const prox = !a[aviso] ? "recordatorio apagado" : falta > 1 ? `toca en ${plural(falta, "día")}` : falta === 1 ? "toca mañana" : Date.now() >= vence ? "<b class=\"toca\">toca hoy</b>" : "toca hoy";
+    s = `${may(hace(t))}, ${prox}`;
+  }
+  return `<div class="fila"><span class="txt"><b>${titulo}</b><small>${s}</small></span><button class="hecho" data-hecho="${k}">Hecho</button></div>`;
+}
+async function marcarHecho(k, b) {
+  b.disabled = true;
+  try {
+    const m = D.ejemplo ? { ...D.avisos.mantencion, [k]: Date.now() } : await pedir("hecho", { tarea: k });
+    D.avisos.mantencion = m; pintar(); avisar(k === "vaciado" ? "Anotado: depósito vaciado" : "Anotado: arena agregada");
+  } catch { b.disabled = false; avisar("No se pudo guardar. Intenta otra vez."); }
+}
+
 /* ---------- Pantallas ---------- */
 const PANTALLAS = {
   inicio() {
@@ -253,6 +273,7 @@ const PANTALLAS = {
         <div><h2>${!viva ? "Sin conexión" : limpia ? "Limpiando" : e.estado === "ocupado" ? "Gata cerca" : "Listo para usar"}</h2><p>${!viva ? (e.visto ? `Último dato ${hace(e.visto)}` : "Aún no llegan datos del arenero") : limpia ? "Toma cerca de dos minutos" : e.limpieza ? `Última limpieza ${hace(e.limpieza)}` : ""}</p></div></section>
       <button class="principal" data-accion="limpiar">Limpiar ahora</button>
       ${D.ejemplo ? `<div class="acciones"><button data-accion="nivelar">${I.nivelar}Nivelar arena</button><button data-accion="arena">${I.arena}Cambiar arena</button><button data-accion="uv">${I.uv}Esterilizar</button></div>` : ""}
+      <div class="titulo"><h2>Mantención</h2></div><div class="carta lista simple">${tarea("vaciado", "Vaciar el depósito", "diasVaciar", "vaciar")}${tarea("arena", "Agregar arena", "diasArena", "rellenar")}</div>
       <div class="titulo"><h2>Automático</h2></div><div class="carta lista simple">${llave("auto", "Limpieza automática", "Después de cada visita")}
         <label class="fila"><span class="txt"><b>Esperar antes de limpiar</b></span><select data-retraso>${ops.map(o => `<option value="${o}" ${o === e.retraso ? "selected" : ""}>${o < 60 ? o + " s" : o % 60 ? `${Math.floor(o / 60)} min ${o % 60} s` : o / 60 + " min"}</option>`).join("")}</select></label>
         ${D.ejemplo ? llave("limpiezaProg", "Limpieza programada") + llave("esterilProg", "Esterilización programada") : ""}</div>
@@ -260,7 +281,7 @@ const PANTALLAS = {
         ${e.desodorante == null ? "" : `<div class="fila"><span class="txt"><b>Desodorizante</b></span><span class="fin">Quedan ${plural(e.desodorante, "día")}</span></div>`}</div>`;
   },
   avisos() {
-    const a = D.avisos, f = (k, t, s) => `<label class="fila"><span class="txt"><b>${t}</b><small>${s}</small></span><input class="sw" type="checkbox" data-aviso="${k}" ${a[k] ? "checked" : ""}></label>`;
+    const a = D.avisos, cada = (k, ops) => `<label class="fila"><span class="txt"><b>Cada</b></span><select data-num="${k}">${ops.map(n => `<option ${n === a[k] ? "selected" : ""} value="${n}">${plural(n, "día")}</option>`).join("")}</select></label>`, f = (k, t, s) => `<label class="fila"><span class="txt"><b>${t}</b><small>${s}</small></span><input class="sw" type="checkbox" data-aviso="${k}" ${a[k] ? "checked" : ""}></label>`;
     vista.innerHTML = `<header class="cab"><div><h1>Avisos</h1><p>Llegan a tu Telegram</p></div>${etiqueta()}</header>
       <div class="titulo" style="margin-top:0"><h2>Salud</h2></div><div class="carta lista simple">
         ${f("ausencia", "Mucho tiempo sin ir", "Cuando una gata no usa el arenero")}
@@ -268,6 +289,10 @@ const PANTALLAS = {
         ${f("frecuencia", "Va más de lo normal", "Comparado con su propio promedio")}${f("peso", "Cambio de peso", "Si sube o baja más de 5% en un mes")}</div>
       <div class="titulo"><h2>Arenero</h2></div><div class="carta lista simple">
         ${f("lleno", "Depósito lleno", "Hay que vaciarlo")}${f("falla", "Falla o caja fuera de lugar", "El arenero dejó de limpiar")}${f("conexion", "Sin conexión", "No se están registrando visitas")}${f("desodorante", "Desodorizante por acabarse", "Cuando queden 3 días")}</div>
+      <div class="titulo"><h2>Recordatorios</h2></div><div class="carta lista simple">
+        ${f("vaciar", "Vaciar el depósito", "Se repite cada día hasta marcarlo hecho")}${cada("diasVaciar", [1, 2, 3, 4, 5, 6, 7, 10, 14])}
+        ${f("rellenar", "Agregar arena", "Se repite cada día hasta marcarlo hecho")}${cada("diasArena", [3, 5, 7, 10, 14, 21, 30])}</div>
+      <p class="nota">Llegan entre las 9:00 y las 21:00. Márcalos como hechos en la pestaña Arenero.</p>
       <div class="titulo"><h2>Día a día</h2></div><div class="carta lista simple">
         ${f("visita", "Cada visita", "Quién fue, cuánto estuvo y su peso")}${f("duda", "Visita sin identificar", "Para decir quién fue")}${f("limpieza", "Limpieza terminada", "Después de cada ciclo")}${f("resumen", "Resumen del día", "Todas las noches a las 21:00")}</div>`;
   },
@@ -325,11 +350,12 @@ function abrirQuien(v) {
   hoja.showModal();
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest("[data-quien],[data-accion],[data-periodo],[data-filtro],[data-mas],[data-cerrar]");
+  const b = e.target.closest("[data-quien],[data-accion],[data-periodo],[data-filtro],[data-mas],[data-cerrar],[data-hecho]");
   if (e.target === hoja) return hoja.close();
   if (!b) return;
   const d = b.dataset;
-  if (d.quien) abrirQuien(D.visitas.find(v => v.id == d.quien));
+  if (d.hecho) marcarHecho(d.hecho, b);
+  else if (d.quien) abrirQuien(D.visitas.find(v => v.id == d.quien));
   else if (d.accion) abrirAccion(d.accion);
   else if (d.periodo) { periodo = d.periodo; document.querySelectorAll("[data-periodo]").forEach(x => x.setAttribute("aria-pressed", x === b)); graficos(location.hash.slice(1)); }
   else if (d.filtro) { filtro = d.filtro; diasVisibles = 7; pintar(); }
@@ -343,8 +369,8 @@ document.addEventListener("change", async e => {
     D.equipo[k] = valor;
     return D.ejemplo ? avisar("Cambio guardado (ejemplo)") : ordenar(k, valor, "Cambio guardado");
   }
-  if (!d.aviso && !("horas" in d)) return;
-  const k = d.aviso || "horas", valor = d.aviso ? x.checked : +x.value, antes = D.avisos[k];
+  if (!d.aviso && !d.num && !("horas" in d)) return;
+  const k = d.aviso || d.num || "horas", valor = d.aviso ? x.checked : +x.value, antes = D.avisos[k];
   D.avisos[k] = valor;
   try { if (!D.ejemplo) await pedir("aviso", { nombre: k, valor }); avisar(D.ejemplo ? "Cambio guardado (ejemplo)" : "Cambio guardado"); }
   catch { D.avisos[k] = antes; pintar(); avisar("No se pudo guardar. Intenta otra vez."); }

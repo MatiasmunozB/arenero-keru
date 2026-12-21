@@ -139,3 +139,6 @@ dialog>p{color:var(--tinta2);margin:6px 0 18px}
 .vis{opacity:.9}
 .marco{fill:var(--tinta);opacity:.08}
 .nota-graf{font-size:13px;color:var(--tinta2);margin-top:8px}
+.hecho{min-height:36px;padding:0 14px;border-radius:10px;background:var(--hundido);font-size:15px;font-weight:600;color:var(--tinta)}
+.hecho:disabled{opacity:.5}
+.fila small .toca{color:var(--amelia);font-weight:600}
