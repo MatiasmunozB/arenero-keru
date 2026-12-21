@@ -63,7 +63,7 @@ function reloj(g) {
   const h = t => { const d = new Date(t); return d.getHours() + d.getMinutes() / 60; };
   const hoy = entre(de(g), inicioDia(Date.now()), Infinity), ya = h(Date.now());
   const marcas = hoy.map((v, i) => `<path class="marca" stroke="var(--${g})" style="animation-delay:${i * 60}ms" d="${arco(h(v.inicio) - .22, h(v.inicio) + .22, 47)}"/>`).join("");
-  const horas = [0, 6, 12, 18].map(n => { const [x, y] = punto(n, 57); return `<text x="${x}" y="${y}">${n}</text>`; }).join("");
+  const horas = Array.from({ length: 24 }, (_, n) => { const [x, y] = punto(n, 56.5); return `<text x="${x}" y="${y}"${n % 6 ? ' class="chica"' : ""}>${n}</text>`; }).join("");
   const [ax, ay] = punto(ya, 47);
   return `<div class="reloj"><svg viewBox="0 0 120 120" role="img" aria-label="Visitas de hoy: ${hoy.map(v => hora(v.inicio)).reverse().join(", ") || "ninguna"}">
     <circle class="pista" cx="60" cy="60" r="47"/>${horas}${marcas}<circle class="ahora" cx="${ax}" cy="${ay}" r="1.800"/></svg><img src="${GATAS[g].foto}" alt=""></div>`;

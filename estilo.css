@@ -140,3 +140,4 @@ dialog>p{color:var(--tinta2);margin:6px 0 18px}
 .marco{fill:var(--tinta);opacity:.08}
 .nota-graf{font-size:13px;color:var(--tinta2);margin-top:8px}
 .dos{display:flex;gap:8px}
+.reloj text.chica{font-size:6px;font-weight:500;opacity:.8}
