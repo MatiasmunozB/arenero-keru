@@ -262,14 +262,14 @@ const PANTALLAS = {
     graficos(g);
   },
   arenero() {
-    const e = D.equipo, limpia = e.estado === "limpiando", viva = D.ejemplo || (e.enLinea && Date.now() - e.visto < 15 * 6e4);
+    const e = D.equipo, limpia = e.estado === "limpiando", uv = e.estado === "esterilizando", viva = D.ejemplo || (e.enLinea && Date.now() - e.visto < 15 * 6e4);
     const llave = (k, t, s = "") => `<label class="fila"><span class="txt"><b>${t}</b>${s ? `<small>${s}</small>` : ""}</span><input class="sw" type="checkbox" data-equipo="${k}" ${e[k] ? "checked" : ""}></label>`;
     const ops = [...new Set([30, 60, 120, 180, 210, 300, 420, 600, e.retraso].filter(n => n != null))].sort((a, b) => a - b);
     vista.innerHTML = `<header class="cab"><h1>Arenero</h1>${etiqueta()}</header>
       <section class="carta equipo ${limpia ? "limpiando" : ""}"><svg viewBox="0 0 120 112" aria-hidden="true"><path d="M20 88h80l6 14a5 5 0 0 1-5 6H19a5 5 0 0 1-5-6Z" fill="var(--hundido)"/><g class="giro"><circle cx="60" cy="54" r="48" fill="var(--hundido)"/><circle cx="60" cy="54" r="48" fill="none" stroke="var(--linea)" stroke-width="2"/><path d="M60 6v12M60 90v12" stroke="var(--tinta3)" stroke-width="2" stroke-linecap="round"/><circle cx="60" cy="54" r="29" fill="var(--tinta)"/><path d="M36 70a29 29 0 0 0 48 0Z" fill="var(--tinta3)"/></g></svg>
-        <div><h2>${!viva ? "Sin conexión" : limpia ? "Limpiando" : e.estado === "ocupado" ? "Gata cerca" : "Listo para usar"}</h2><p>${!viva ? (e.visto ? `Último dato ${hace(e.visto)}` : "Aún no llegan datos del arenero") : limpia ? "Toma cerca de dos minutos" : e.limpieza ? `Última limpieza ${hace(e.limpieza)}` : ""}</p></div></section>
+        <div><h2>${!viva ? "Sin conexión" : limpia ? "Limpiando" : uv ? "Esterilizando" : e.estado === "ocupado" ? "Gata cerca" : "Listo para usar"}</h2><p>${!viva ? (e.visto ? `Último dato ${hace(e.visto)}` : "Aún no llegan datos del arenero") : limpia ? "Toma cerca de dos minutos" : uv ? "Luz UV encendida por unos minutos" : e.limpieza ? `Última limpieza ${hace(e.limpieza)}` : ""}</p></div></section>
       <button class="principal" data-accion="limpiar">Limpiar ahora</button>
-      ${D.ejemplo ? `<div class="acciones"><button data-accion="nivelar">${I.nivelar}Nivelar arena</button><button data-accion="arena">${I.arena}Cambiar arena</button><button data-accion="uv">${I.uv}Esterilizar</button></div>` : ""}
+      ${D.ejemplo ? `<div class="acciones"><button data-accion="nivelar">${I.nivelar}Nivelar arena</button><button data-accion="arena">${I.arena}Cambiar arena</button><button data-accion="uv">${I.uv}Esterilizar</button></div>` : `<div class="acciones una"><button data-accion="uv" ${limpia || uv ? "disabled" : ""}>${I.uv}Esterilizar con luz UV</button></div>`}
       <div class="titulo"><h2>Automático</h2></div><div class="carta lista simple">${llave("auto", "Limpieza automática", "Después de cada visita")}
         <label class="fila"><span class="txt"><b>Esperar antes de limpiar</b></span><select data-retraso>${ops.map(o => `<option value="${o}" ${o === e.retraso ? "selected" : ""}>${o < 60 ? o + " s" : o % 60 ? `${Math.floor(o / 60)} min ${o % 60} s` : o / 60 + " min"}</option>`).join("")}</select></label>
         ${D.ejemplo ? llave("limpiezaProg", "Limpieza programada") + llave("esterilProg", "Esterilización programada") : ""}</div>
@@ -313,7 +313,7 @@ const ACCIONES = {
   limpiar: ["¿Limpiar ahora?", "Revisa que ninguna gata esté adentro.", "Limpiar", "Limpieza iniciada"],
   nivelar: ["¿Nivelar la arena?", "El arenero gira un poco para emparejarla.", "Nivelar", "Nivelando la arena"],
   arena: ["¿Cambiar la arena?", "El arenero botará toda la arena al depósito.", "Vaciar arena", "Vaciando la arena"],
-  uv: ["¿Esterilizar ahora?", "Revisa que ninguna gata esté adentro.", "Esterilizar", "Esterilización iniciada"],
+  uv: ["¿Esterilizar ahora?", "Enciende la luz UV dentro del tambor por unos minutos. Revisa que ninguna gata esté adentro; si una se acerca, se apaga.", "Esterilizar", "Esterilización iniciada"],
 };
 /** Manda una orden y espera la respuesta del arenero antes de darla por hecha. */
 async function ordenar(accion, valor, ok) {
@@ -334,8 +334,9 @@ function abrirAccion(k) {
   hoja.innerHTML = `<h2 id="hoja-titulo">${t}</h2><p>${p}</p><button class="principal" data-si>${b}</button><button class="secundario" data-cerrar>Cancelar</button>`;
   $("[data-si]", hoja).onclick = () => {
     hoja.close();
-    if (!D.ejemplo) return ordenar("limpiar", true, ok);
+    if (!D.ejemplo) return ordenar(k === "uv" ? "esterilizar" : "limpiar", true, ok);
     avisar(`${ok} (ejemplo)`);
+    if (k === "uv") { D.equipo.estado = "esterilizando"; pintar(); setTimeout(() => { D.equipo.estado = "espera"; if (location.hash === "#arenero") pintar(); }, 6000); }
     if (k === "limpiar") { D.equipo.estado = "limpiando"; pintar(); setTimeout(() => { Object.assign(D.equipo, { estado: "espera", limpieza: Date.now() }); if (location.hash === "#arenero") pintar(); }, 6000); }
   };
   hoja.showModal();

@@ -141,3 +141,6 @@ dialog>p{color:var(--tinta2);margin:6px 0 18px}
 .nota-graf{font-size:13px;color:var(--tinta2);margin-top:8px}
 .dos{display:flex;gap:8px}
 .reloj text.chica{font-size:6px;font-weight:500;opacity:.8}
+.acciones.una{grid-template-columns:1fr}
+.acciones button:disabled{opacity:.5}
+.acciones.una button{flex-direction:row;justify-content:center;min-height:54px;font-size:16px}
