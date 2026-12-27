@@ -241,7 +241,7 @@ function cuandoSera(t) {
 const PANTALLAS = {
   inicio() {
     const fecha = may(new Date().toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" }));
-    vista.innerHTML = `<header class="cab"><div><h1>Hoy</h1><p>${fecha}</p></div>${etiqueta()}</header>
+    vista.innerHTML = `<header class="cab"><div><h1>Hoy</h1><p>${fecha}</p></div>${etiqueta()}</header>${enMarcha()}
       <div class="gatas">${tarjeta("amelia")}${tarjeta("lulu")}</div>
       <div class="titulo"><h2>Últimas visitas</h2><a href="#historial">Ver todas</a></div>
       <div class="carta lista">${D.visitas.slice(0, 5).map(v => fila(v, true, true)).join("") || '<div class="vacio">Aquí aparecerán las visitas.</div>'}</div>`;
@@ -266,8 +266,8 @@ const PANTALLAS = {
     const llave = (k, t, s = "") => `<label class="fila"><span class="txt"><b>${t}</b>${s ? `<small>${s}</small>` : ""}</span><input class="sw" type="checkbox" data-equipo="${k}" ${e[k] ? "checked" : ""}></label>`;
     const ops = [...new Set([30, 60, 120, 180, 210, 300, 420, 600, e.retraso].filter(n => n != null))].sort((a, b) => a - b);
     vista.innerHTML = `<header class="cab"><h1>Arenero</h1>${etiqueta()}</header>
-      <section class="carta equipo ${limpia ? "limpiando" : ""}"><svg viewBox="0 0 120 112" aria-hidden="true"><path d="M20 88h80l6 14a5 5 0 0 1-5 6H19a5 5 0 0 1-5-6Z" fill="var(--hundido)"/><g class="giro"><circle cx="60" cy="54" r="48" fill="var(--hundido)"/><circle cx="60" cy="54" r="48" fill="none" stroke="var(--linea)" stroke-width="2"/><path d="M60 6v12M60 90v12" stroke="var(--tinta3)" stroke-width="2" stroke-linecap="round"/><circle cx="60" cy="54" r="29" fill="var(--tinta)"/><path d="M36 70a29 29 0 0 0 48 0Z" fill="var(--tinta3)"/></g></svg>
-        <div><h2>${!viva ? "Sin conexión" : limpia ? "Limpiando" : uv ? "Esterilizando" : e.estado === "ocupado" ? "Gata cerca" : "Listo para usar"}</h2><p>${!viva ? (e.visto ? `Último dato ${hace(e.visto)}` : "Aún no llegan datos del arenero") : limpia ? "Toma cerca de dos minutos" : uv ? "Luz UV encendida por unos minutos" : e.limpieza ? `Última limpieza ${hace(e.limpieza)}` : ""}</p></div></section>
+      <section class="carta equipo ${limpia ? "limpiando" : uv ? "uv" : ""}"><svg viewBox="0 0 120 112" aria-hidden="true"><path d="M20 88h80l6 14a5 5 0 0 1-5 6H19a5 5 0 0 1-5-6Z" fill="var(--hundido)"/><g class="giro"><circle cx="60" cy="54" r="48" fill="var(--hundido)"/><circle cx="60" cy="54" r="48" fill="none" stroke="var(--linea)" stroke-width="2"/><path d="M60 6v12M60 90v12" stroke="var(--tinta3)" stroke-width="2" stroke-linecap="round"/><circle cx="60" cy="54" r="29" fill="var(--tinta)"/><path d="M36 70a29 29 0 0 0 48 0Z" fill="var(--tinta3)"/></g></svg>
+        <div><h2>${!viva ? "Sin conexión" : limpia ? "Limpiando" : uv ? "Esterilizando" : e.estado === "ocupado" ? "Gata cerca" : "Listo para usar"}</h2><p>${!viva ? (e.visto ? `Último dato ${hace(e.visto)}` : "Aún no llegan datos del arenero") : limpia ? "Toma cerca de dos minutos" : uv ? `Luz UV encendida${e.desde ? `, lleva ${lleva(e.desde)}` : ""}. Se apaga sola al terminar.` : e.limpieza ? `Última limpieza ${hace(e.limpieza)}` : ""}</p></div></section>
       <button class="principal" data-accion="limpiar">Limpiar ahora</button>
       ${D.ejemplo ? `<div class="acciones"><button data-accion="nivelar">${I.nivelar}Nivelar arena</button><button data-accion="arena">${I.arena}Cambiar arena</button><button data-accion="uv">${I.uv}Esterilizar</button></div>` : `<div class="acciones una"><button data-accion="uv" ${limpia || uv ? "disabled" : ""}>${I.uv}Esterilizar con luz UV</button></div>`}
       <div class="titulo"><h2>Automático</h2></div><div class="carta lista simple">${llave("auto", "Limpieza automática", "Después de cada visita")}
@@ -329,6 +329,12 @@ async function ordenar(accion, valor, ok) {
     throw new Error("sin respuesta");
   } catch (err) { avisar(err.texto || "El arenero no respondió. Intenta otra vez.", 4500); cargar(); }
 }
+function lleva(t) { const m = Math.floor((Date.now() - t) / 6e4); return m < 1 ? "menos de un minuto" : m === 1 ? "1 minuto" : `${m} minutos`; }
+function enMarcha() {   // franja en Inicio mientras el arenero trabaja
+  const e = D.equipo || {}, uv = e.estado === "esterilizando";
+  if (!uv && e.estado !== "limpiando") return "";
+  return `<a class="en-marcha ${uv ? "uv" : ""}" href="#arenero"><span class="punto"></span><b>${uv ? "Esterilizando con luz UV" : "Limpiando"}</b>${e.desde ? `<span>${lleva(e.desde)}</span>` : ""}</a>`;
+}
 function abrirAccion(k) {
   const [t, p, b, ok] = ACCIONES[k];
   hoja.innerHTML = `<h2 id="hoja-titulo">${t}</h2><p>${p}</p><button class="principal" data-si>${b}</button><button class="secundario" data-cerrar>Cancelar</button>`;
@@ -336,7 +342,7 @@ function abrirAccion(k) {
     hoja.close();
     if (!D.ejemplo) return ordenar(k === "uv" ? "esterilizar" : "limpiar", true, ok);
     avisar(`${ok} (ejemplo)`);
-    if (k === "uv") { D.equipo.estado = "esterilizando"; pintar(); setTimeout(() => { D.equipo.estado = "espera"; if (location.hash === "#arenero") pintar(); }, 6000); }
+    if (k === "uv") { D.equipo.estado = "esterilizando"; D.equipo.desde = Date.now(); pintar(); setTimeout(() => { D.equipo.estado = "espera"; if (location.hash === "#arenero") pintar(); }, 6000); }
     if (k === "limpiar") { D.equipo.estado = "limpiando"; pintar(); setTimeout(() => { Object.assign(D.equipo, { estado: "espera", limpieza: Date.now() }); if (location.hash === "#arenero") pintar(); }, 6000); }
   };
   hoja.showModal();
@@ -396,5 +402,6 @@ else {
   if (D !== VACIO) pintar(true); else vista.innerHTML = '<div class="carta vacio">Cargando…</div>';
   cargar();
   setInterval(() => document.hidden || cargar(), 60000);
+  setInterval(() => !document.hidden && ["limpiando", "esterilizando"].includes(D.equipo?.estado) && cargar(), 15000);   // más seguido mientras trabaja
   document.addEventListener("visibilitychange", () => document.hidden || cargar());
 }

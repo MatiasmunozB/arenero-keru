@@ -144,3 +144,11 @@ dialog>p{color:var(--tinta2);margin:6px 0 18px}
 .acciones.una{grid-template-columns:1fr}
 .acciones button:disabled{opacity:.5}
 .acciones.una button{flex-direction:row;justify-content:center;min-height:54px;font-size:16px}
+.uv .giro circle:nth-of-type(3){fill:#7b4dff;animation:brilla 2s ease-in-out infinite}
+@keyframes brilla{50%{fill:#b79cff;filter:drop-shadow(0 0 6px #9a7bff)}}
+.en-marcha{display:flex;align-items:center;gap:10px;margin:4px 0 14px;padding:12px 16px;border-radius:16px;background:var(--carta);color:var(--tinta);text-decoration:none;font-size:15px}
+.en-marcha span:last-child{margin-left:auto;color:var(--tinta2);font-size:14px}
+.en-marcha .punto{width:10px;height:10px;border-radius:50%;background:var(--accion);animation:late 1.4s ease-in-out infinite}
+.en-marcha.uv .punto{background:#7b4dff}
+@keyframes late{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.uv .giro circle,.en-marcha .punto{animation:none}}
