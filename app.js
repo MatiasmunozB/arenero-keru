@@ -267,9 +267,9 @@ const PANTALLAS = {
     const ops = [...new Set([30, 60, 120, 180, 210, 300, 420, 600, e.retraso].filter(n => n != null))].sort((a, b) => a - b);
     vista.innerHTML = `<header class="cab"><h1>Arenero</h1>${etiqueta()}</header>
       <section class="carta equipo ${limpia ? "limpiando" : uv ? "uv" : ""}"><svg viewBox="0 0 120 112" aria-hidden="true"><path d="M20 88h80l6 14a5 5 0 0 1-5 6H19a5 5 0 0 1-5-6Z" fill="var(--hundido)"/><g class="giro"><circle cx="60" cy="54" r="48" fill="var(--hundido)"/><circle cx="60" cy="54" r="48" fill="none" stroke="var(--linea)" stroke-width="2"/><path d="M60 6v12M60 90v12" stroke="var(--tinta3)" stroke-width="2" stroke-linecap="round"/><circle cx="60" cy="54" r="29" fill="var(--tinta)"/><path d="M36 70a29 29 0 0 0 48 0Z" fill="var(--tinta3)"/></g></svg>
-        <div><h2>${!viva ? "Sin conexión" : limpia ? "Limpiando" : uv ? "Esterilizando" : e.estado === "ocupado" ? "Gata cerca" : "Listo para usar"}</h2><p>${!viva ? (e.visto ? `Último dato ${hace(e.visto)}` : "Aún no llegan datos del arenero") : limpia ? "Toma cerca de dos minutos" : uv ? `Luz UV encendida${e.desde ? `, lleva ${lleva(e.desde)}` : ""}. Se apaga sola al terminar.` : e.limpieza ? `Última limpieza ${hace(e.limpieza)}` : ""}</p></div></section>
+        <div><h2>${!viva ? "Sin conexión" : limpia ? "Limpiando" : uv ? "Esterilizando" : e.estado === "ocupado" ? "Gata cerca" : "Listo para usar"}</h2><p>${!viva ? (e.visto ? `Último dato ${hace(e.visto)}` : "Aún no llegan datos del arenero") : limpia ? "Toma cerca de dos minutos" : uv ? `Luz UV encendida${e.desde ? `, lleva ${lleva(e.desde)}` : ""}. Te aviso por Telegram cuando termine.` : e.limpieza ? `Última limpieza ${hace(e.limpieza)}` : ""}</p></div></section>
       <button class="principal" data-accion="limpiar">Limpiar ahora</button>
-      ${D.ejemplo ? `<div class="acciones"><button data-accion="nivelar">${I.nivelar}Nivelar arena</button><button data-accion="arena">${I.arena}Cambiar arena</button><button data-accion="uv">${I.uv}Esterilizar</button></div>` : `<div class="acciones una"><button data-accion="uv" ${limpia || uv ? "disabled" : ""}>${I.uv}Esterilizar con luz UV</button></div>`}
+      ${D.ejemplo ? `<div class="acciones"><button data-accion="nivelar">${I.nivelar}Nivelar arena</button><button data-accion="arena">${I.arena}Cambiar arena</button><button data-accion="uv">${I.uv}Esterilizar</button></div>` : `<div class="acciones una">${uv ? `<button data-accion="detener">${I.uv}Detener esterilización</button>` : `<button data-accion="uv" ${limpia ? "disabled" : ""}>${I.uv}Esterilizar con luz UV</button>`}</div>`}
       <div class="titulo"><h2>Automático</h2></div><div class="carta lista simple">${llave("auto", "Limpieza automática", "Después de cada visita")}
         <label class="fila"><span class="txt"><b>Esperar antes de limpiar</b></span><select data-retraso>${ops.map(o => `<option value="${o}" ${o === e.retraso ? "selected" : ""}>${o < 60 ? o + " s" : o % 60 ? `${Math.floor(o / 60)} min ${o % 60} s` : o / 60 + " min"}</option>`).join("")}</select></label>
         ${D.ejemplo ? llave("limpiezaProg", "Limpieza programada") + llave("esterilProg", "Esterilización programada") : ""}</div>
@@ -295,7 +295,7 @@ const PANTALLAS = {
         ${rec("vaciar", "Vaciar el depósito", "vaciado", "Vaciar", 4)}${rec("rellenar", "Agregar arena", "arena", "Arena", 7)}</div>
       <p class="nota">Llegan entre las 9:00 y las 21:00. Si uno cae de noche, llega a las 9:00 del día siguiente.</p>
       <div class="titulo"><h2>Día a día</h2></div><div class="carta lista simple">
-        ${f("visita", "Cada visita", "Quién fue, cuánto estuvo y su peso")}${f("duda", "Visita sin identificar", "Para decir quién fue")}${f("limpieza", "Limpieza terminada", "Después de cada ciclo")}${f("resumen", "Resumen del día", "Todas las noches a las 21:00")}</div>`;
+        ${f("visita", "Cada visita", "Quién fue, cuánto estuvo y su peso")}${f("duda", "Visita sin identificar", "Para decir quién fue")}${f("limpieza", "Limpieza terminada", "Después de cada ciclo")}${f("uv", "Esterilización terminada", "Cuando se apaga la luz UV")}${f("resumen", "Resumen del día", "Todas las noches a las 21:00")}</div>`;
   },
 };
 function pintar(arriba) {
@@ -313,6 +313,7 @@ const ACCIONES = {
   limpiar: ["¿Limpiar ahora?", "Revisa que ninguna gata esté adentro.", "Limpiar", "Limpieza iniciada"],
   nivelar: ["¿Nivelar la arena?", "El arenero gira un poco para emparejarla.", "Nivelar", "Nivelando la arena"],
   arena: ["¿Cambiar la arena?", "El arenero botará toda la arena al depósito.", "Vaciar arena", "Vaciando la arena"],
+  detener: ["¿Detener la esterilización?", "Apaga la luz UV y deja el arenero listo para usar.", "Detener", "Esterilización detenida"],
   uv: ["¿Esterilizar ahora?", "Enciende la luz UV dentro del tambor por unos minutos. Revisa que ninguna gata esté adentro; si una se acerca, se apaga.", "Esterilizar", "Esterilización iniciada"],
 };
 /** Manda una orden y espera la respuesta del arenero antes de darla por hecha. */
@@ -340,8 +341,9 @@ function abrirAccion(k) {
   hoja.innerHTML = `<h2 id="hoja-titulo">${t}</h2><p>${p}</p><button class="principal" data-si>${b}</button><button class="secundario" data-cerrar>Cancelar</button>`;
   $("[data-si]", hoja).onclick = () => {
     hoja.close();
-    if (!D.ejemplo) return ordenar(k === "uv" ? "esterilizar" : "limpiar", true, ok);
+    if (!D.ejemplo) return ordenar({ uv: "esterilizar", detener: "detener" }[k] || "limpiar", true, ok);
     avisar(`${ok} (ejemplo)`);
+    if (k === "detener") { D.equipo.estado = "espera"; pintar(); }
     if (k === "uv") { D.equipo.estado = "esterilizando"; D.equipo.desde = Date.now(); pintar(); setTimeout(() => { D.equipo.estado = "espera"; if (location.hash === "#arenero") pintar(); }, 6000); }
     if (k === "limpiar") { D.equipo.estado = "limpiando"; pintar(); setTimeout(() => { Object.assign(D.equipo, { estado: "espera", limpieza: Date.now() }); if (location.hash === "#arenero") pintar(); }, 6000); }
   };
