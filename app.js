@@ -228,9 +228,8 @@ function entrega(t) {
   if (h >= 21) d.setDate(d.getDate() + 1);
   return d.setHours(9, 0, 0, 0);
 }
-function proximo(base, cada) {
-  if (!base || cada < 6 * 36e5) return null;
-  for (let k = Math.max(1, Math.floor((Date.now() - base) / cada)); ; k++) { const t = entrega(base + k * cada); if (t > Date.now()) return t; }
+function proximo(base, cada) {   // vence X días e Y horas después de la última vez que se hizo
+  return !base || cada < 6 * 36e5 ? null : entrega(base + cada);
 }
 function cuandoSera(t) {
   const n = Math.round((inicioDia(t) - inicioDia(Date.now())) / DIA), h = hora(t);
@@ -279,9 +278,10 @@ const PANTALLAS = {
   avisos() {
     const a = D.avisos, sel = (k, n, txt, def) => `<select data-num="${k}" aria-label="${txt}">${Array.from({ length: n }, (_, i) => `<option ${i === (a[k] ?? def) ? "selected" : ""} value="${i}">${plural(i, txt)}</option>`).join("")}</select>`;
     const rec = (k, t, tarea, sufijo, def) => {
-      const cada = ((a["dias" + sufijo] ?? def) * 24 + (a["horas" + sufijo] ?? 0)) * 36e5, p = proximo((a.mantencion || {})[tarea], cada);
-      const s = a[k] === false ? "Apagado" : cada < 6 * 36e5 ? "Elige al menos 6 horas" : p ? `Próximo: ${cuandoSera(p)}` : "Aún sin fecha de inicio";
-      return `${f(k, t, s)}<div class="fila"><span class="txt"><b>Cada</b></span><span class="dos">${sel("dias" + sufijo, 31, "día", def)}${sel("horas" + sufijo, 24, "hora", 0)}</span></div>`;
+      const base = (a.mantencion || {})[tarea], cada = ((a["dias" + sufijo] ?? def) * 24 + (a["horas" + sufijo] ?? 0)) * 36e5, p = proximo(base, cada);
+      const s = a[k] === false ? "Apagado" : cada < 6 * 36e5 ? "Elige al menos 6 horas" : !p ? "Aún sin fecha de inicio" : p <= Date.now() ? "Pendiente: te lo recuerdo cada 2 horas" : `Próximo: ${cuandoSera(p)}`;
+      return `${f(k, t, s)}<div class="fila"><span class="txt"><b>Cada</b></span><span class="dos">${sel("dias" + sufijo, 31, "día", def)}${sel("horas" + sufijo, 24, "hora", 0)}</span></div>
+        <div class="fila"><span class="txt"><b>Última vez</b><small>${base ? `${nombreDia(base)} a las ${hora(base)}` : "Sin registro"}</small></span><button class="chico" data-hecho="${tarea}">Ya lo hice</button></div>`;
     };
     const f = (k, t, s) => `<label class="fila"><span class="txt"><b>${t}</b><small>${s}</small></span><input class="sw" type="checkbox" data-aviso="${k}" ${a[k] ? "checked" : ""}></label>`;
     vista.innerHTML = `<header class="cab"><div><h1>Avisos</h1><p>Llegan a tu Telegram</p></div>${etiqueta()}</header>
@@ -336,6 +336,13 @@ function enMarcha() {   // franja en Inicio mientras el arenero trabaja
   if (!uv && e.estado !== "limpiando") return "";
   return `<a class="en-marcha ${uv ? "uv" : ""}" href="#arenero"><span class="punto"></span><b>${uv ? "Esterilizando con luz UV" : "Limpiando"}</b>${e.desde ? `<span>${lleva(e.desde)}</span>` : ""}</a>`;
 }
+async function marcarHecho(tarea, b) {
+  b.disabled = true;
+  try {
+    const m = D.ejemplo ? { ...D.avisos.mantencion, [tarea]: Date.now() } : await pedir("hecho", { tarea });
+    D.avisos.mantencion = m; pintar(); avisar(D.ejemplo ? "Anotado (ejemplo)" : "Anotado. Desde ahora vuelve a contar.");
+  } catch { b.disabled = false; avisar("No se pudo guardar. Intenta otra vez."); }
+}
 function abrirAccion(k) {
   const [t, p, b, ok] = ACCIONES[k];
   hoja.innerHTML = `<h2 id="hoja-titulo">${t}</h2><p>${p}</p><button class="principal" data-si>${b}</button><button class="secundario" data-cerrar>Cancelar</button>`;
@@ -360,12 +367,13 @@ function abrirQuien(v) {
   hoja.showModal();
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest("[data-quien],[data-accion],[data-periodo],[data-filtro],[data-mas],[data-cerrar]");
+  const b = e.target.closest("[data-quien],[data-accion],[data-periodo],[data-filtro],[data-mas],[data-cerrar],[data-hecho]");
   if (e.target === hoja) return hoja.close();
   if (!b) return;
   const d = b.dataset;
   if (d.quien) abrirQuien(D.visitas.find(v => v.id == d.quien));
   else if (d.accion) abrirAccion(d.accion);
+  else if (d.hecho) marcarHecho(d.hecho, b);
   else if (d.periodo) { periodo = d.periodo; document.querySelectorAll("[data-periodo]").forEach(x => x.setAttribute("aria-pressed", x === b)); graficos(location.hash.slice(1)); }
   else if (d.filtro) { filtro = d.filtro; diasVisibles = 7; pintar(); }
   else if ("mas" in d) { diasVisibles += 14; pintar(); }
